@@ -60,12 +60,13 @@ def _platform_line() -> str:
 def _backend_lines(available: dict[str, bool], versions: dict[str, str]) -> list[str]:
     """Return one formatted line per known compute backend."""
     notes = {
+        "npu": "Ascend NPU backend (torch_npu not installed or no visible card)",
         "cuda": "CUDA runtime shipped with the torch build",
         "mps": "Apple Metal Performance Shaders",
         "xpu": "Intel XPU backend",
     }
     lines: list[str] = []
-    for name in ("cuda", "mps", "xpu"):
+    for name in ("npu", "cuda", "mps", "xpu"):
         ok = available.get(name, False)
         state = "yes" if ok else "no "
         version = versions.get(name, "")

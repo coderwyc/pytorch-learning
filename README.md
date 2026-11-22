@@ -24,9 +24,12 @@
 | 操作系统 | macOS（arm64 / Apple Silicon） |
 | Python | 3.10 及以上（推荐 3.12） |
 | 硬件加速 | Apple MPS（PyTorch 官方发行版自带，无需额外配置） |
+| 昇腾 NPU | 可选，需额外安装 `torch-npu`（版本号必须与 torch 一一对应，且仅提供 Linux wheel） |
 | 包管理 | [uv](https://docs.astral.sh/uv/)（或任意兼容 PEP 517 的工具） |
 
 > CUDA 不适用于 macOS；本仓库默认走 MPS 加速，无法使用时自动回退到 CPU。
+> `select_device()` 与 `pytorch_learning.get_device()` 同时支持昇腾 NPU：
+> 装了 `torch_npu` 且设备可见时会自动选中 NPU，未安装则静默跳过，不影响其它后端。
 
 ## 快速开始
 
@@ -162,6 +165,19 @@ python -m ipykernel install --user --name pytorch-learning --display-name "pytor
 ```
 
 也可以在 Launcher 里直接选择现有的 `Python 3 (ipykernel)`，但需要先执行 `make setup` 保证包已安装。
+
+### `ModuleNotFoundError: No module named 'pytorch_learning'`（可编辑安装看似成功却不生效）
+
+macOS 上如果 `.venv` 目录被标记为 hidden（PyCharm 等 IDE 创建虚拟环境时会给它加
+`UF_HIDDEN` 标记），之后在该目录里新建的 `.pth` 文件会**继承**这个标记。
+而 Python 的 `site.py` 会**跳过隐藏的 `.pth` 文件**——于是 `pip install -e .` 报成功，
+路径却没进 `sys.path`，`import pytorch_learning` 依然失败。
+
+```bash
+chflags -R nohidden .venv      # 清除标记
+```
+
+仓库的 `make install` 已把这一步做成 `unhide` 目标并自动执行，无需手动处理。
 
 ### 如何安装新的包
 

@@ -37,20 +37,48 @@ def _xpu_available() -> bool:
     return bool(xpu is not None and xpu.is_available())
 
 
+def _npu_available() -> bool:
+    """Return whether the Ascend NPU backend exists and is usable.
+
+    ``torch_npu`` is an optional extension, and importing it registers the
+    ``torch.npu`` namespace.  Three distinct failures have to be absorbed:
+    the package missing (``ImportError``), a broken CANN environment
+    (``RuntimeError`` raised by the import), and no visible card
+    (``RuntimeError`` raised by ``device_count()``).
+    """
+    if not hasattr(torch, "npu"):
+        try:
+            import torch_npu  # noqa: F401
+        except ImportError:
+            return False
+        except Exception:
+            return False
+
+    try:
+        torch.npu.device_count()
+        return bool(torch.npu.is_available())
+    except RuntimeError:
+        return False
+
+
 def get_device(prefer: str | None = None) -> torch.device:
     """Resolve the device that should be used for computation.
 
-    The automatic order is ``cuda`` -> ``mps`` -> ``xpu`` -> ``cpu``.
+    The automatic order is ``npu`` -> ``cuda`` -> ``mps`` -> ``xpu`` -> ``cpu``.
 
     Args:
-        prefer: Optional backend name (``"cuda"``, ``"mps"``, ``"xpu"`` or
-            ``"cpu"``) that overrides the automatic selection.
+        prefer: Optional backend name (``"npu"``, ``"cuda"``, ``"mps"``,
+            ``"xpu"`` or ``"cpu"``) that overrides the automatic selection.
+            The override is unconditional: it does not verify that the
+            backend is actually usable.
 
     Returns:
         The resolved :class:`torch.device`.
     """
     if prefer:
         return torch.device(prefer)
+    if _npu_available():
+        return torch.device("npu")
     if torch.cuda.is_available():
         return torch.device("cuda")
     if _mps_available():
@@ -79,6 +107,8 @@ def set_seed(seed: int = 42) -> None:
     if torch.cuda.is_available():
         torch.cuda.manual_seed(seed)
         torch.cuda.manual_seed_all(seed)
+    if _npu_available():
+        torch.npu.manual_seed_all(seed)
     if _xpu_available():
         torch.xpu.manual_seed(seed)
 
@@ -105,6 +135,7 @@ def describe_module(module: nn.Module) -> str:
 def available_backends() -> dict[str, bool]:
     """Return availability flags for the known compute backends."""
     return {
+        "npu": _npu_available(),
         "cuda": bool(torch.cuda.is_available()),
         "mps": _mps_available(),
         "xpu": _xpu_available(),
@@ -116,9 +147,9 @@ def backend_versions() -> dict[str, str]:
 
     The value is an empty string when the backend is not available.  For MPS the
     reported version is the macOS product version, since the backend itself does
-    not expose one.
+    not expose one.  For NPU the reported version is the CANN version.
     """
-    versions: dict[str, str] = {"cuda": "", "mps": "", "xpu": ""}
+    versions: dict[str, str] = {"npu": "", "cuda": "", "mps": "", "xpu": ""}
 
     cuda = getattr(torch.version, "cuda", None)
     if cuda:
@@ -126,6 +157,10 @@ def backend_versions() -> dict[str, str]:
 
     if versions["mps"] == "" and _mps_available():
         versions["mps"] = platform.mac_ver()[0] or "available"
+
+    if versions["npu"] == "" and _npu_available():
+        # torch.version.cann is populated by the torch_npu extension.
+        versions["npu"] = str(getattr(torch.version, "cann", "") or "available")
 
     xpu = getattr(torch.version, "xpu", None)
     if xpu:
