@@ -1,0 +1,32 @@
+# PyTorch 学习环境依赖
+# 环境: Python 3.12 / macOS arm64 (Apple Silicon, 使用 MPS 后端)
+# 安装: uv pip install --python .venv/bin/python -r requirements.txt
+#      等价命令: make install
+
+# --- 深度学习核心 ---
+torch==2.15.0
+torchvision==0.29.2
+torchaudio==2.11.1
+
+# --- 科学计算与数据处理 ---
+numpy==2.5.5
+scipy==1.18.1
+pandas==3.1.1
+scikit-learn==1.9.1
+
+# --- 可视化 ---
+matplotlib==3.11.2
+seaborn==0.13.2
+pillow==13.0.0
+
+# --- 训练辅助 ---
+tqdm==4.70.1
+ipywidgets==8.1.9
+
+# --- Jupyter 环境 ---
+jupyterlab==4.6.6
+notebook==7.6.5
+ipykernel==7.4.0
+jupyter-server==2.21.1
+jupyterlab-git==0.55.0
+ipython==9.18.1
