@@ -6,7 +6,7 @@
 
 本仓库用于系统地学习 PyTorch，从环境自检、张量运算一路走到可训练的卷积神经网络：
 
-- **notebooks/** —— 递进式教学笔记本（`00` ~ `06`），每个都配可运行的代码与中文讲解；
+- **notebooks/** —— 递进式教学笔记本（`00` ~ `08`），每个都配可运行的代码与中文讲解；
 - **main.py** —— 不开浏览器也能跑的端到端演示脚本，串起设备选择、造数据、建模、训练、出结果；
 - **src/pytorch_learning/** —— 可复用的 Python 工具包，统一设备选择、随机种子、模型与张量的可读摘要；
 - **scripts/** —— 环境自检脚本，一条命令确认解释器、依赖与硬件加速是否就绪；
@@ -81,7 +81,8 @@ pytorch-learning/
 │   ├── 03_neural_network_from_scratch.ipynb
 │   ├── 04_training_loop_mnist.ipynb
 │   ├── 05_cnn_basics.ipynb
-│   └── 06_kda_recurrent_and_chunk_fwd.ipynb
+│   ├── 06_kda_recurrent_and_chunk_fwd.ipynb
+│   └── 07_kv_cache_c8_quantization.ipynb
 ├── src/
 │   └── pytorch_learning/
 │       ├── __init__.py  # 公开 API 与 __version__
@@ -133,9 +134,11 @@ python scripts/check_env.py --quiet  # 只输出一行 PASS/FAIL
 5. **`04_training_loop_mnist.ipynb` —— 完整训练循环**：`TensorDataset` + `DataLoader` 与 batch size 的影响、`train()` / `eval()` 模式、`torch.inference_mode()` 推理、逐 epoch 日志、损失曲线可视化、验证集准确率报告。
 6. **`05_cnn_basics.ipynb` —— 卷积神经网络**：合成图像数据集、卷积输出形状的完整推导、卷积核与特征图可视化、池化与感受野、`BatchNorm2d` / `Dropout`、搭建并训练一个小 CNN、过拟合现象与缓解手段、迁移学习思路。
 
-另有一个**专题笔记本**，可独立阅读，不依赖前 6 节：
+另有两个**专题笔记本**，可独立阅读，不依赖前 6 节：
 
 7. **`06_kda_recurrent_and_chunk_fwd.ipynb` —— KDA 算子解析**：`recurrent_kda`（逐 token 递推，用于 decode / MTP）与 `chunk_kda_fwd`（分块并行，用于 prefill）两个算子的数学推导；delta rule 与通道级衰减门；输入契约（`q/k/v/g/beta/state`、GVA、开关语义）；两份纯 PyTorch 参考实现与「分块 == 逐 token」的数值交叉验证（误差 1e-16）；指数因子化溢出与 `(I+N)^{-1}` 病态两个数值陷阱；公式到真实 Ascend C 算子（Prepare / FwdH / Finalize 三段流水）的映射。
+
+8. **`07_kv_cache_c8_quantization.ipynb` —— KV Cache 的 C8 量化**：C8（静态逐通道 INT8 KV cache）的仿射量化公式与对称/非对称模式；per-tensor / per-token / per-channel 三种粒度的误差对比（含离群通道实验）；完整链路「标定 scale -> 量化 -> 写入分页 cache -> 反量化 -> attention 输出误差」；显存收益算账与 7 个常见坑。
 
 每个笔记本都自带可运行的合成数据与「小结 / 练习」，不依赖任何网络下载。`src/pytorch_learning/utils.py`
 提供的是给**你自己的项目代码**用的工具包（设备选择、随机种子、张量/模型摘要），笔记本为了保持自包含
